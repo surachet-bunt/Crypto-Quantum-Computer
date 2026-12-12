@@ -909,9 +909,6 @@
         <button class="nav-btn" onclick="switchView('news', this)">
           <i class="fa-solid fa-newspaper"></i> ข่าวสาร
         </button>
-        <button class="nav-btn" onclick="switchView('schema', this)">
-          <i class="fa-solid fa-database"></i> Database Schema
-        </button>
         <button class="nav-btn" onclick="switchView('learn', this)">
           <i class="fa-solid fa-book-open"></i> ศูนย์การเรียนรู้
         </button>
@@ -1193,114 +1190,7 @@
       </div>
     </div>
 
-    <!-- View: Schema SQL Visualizer -->
-    <div id="view-schema" class="view-panel">
-      <div class="card hero-banner mb-6">
-        <h2 class="hero-title"><i class="fa-solid fa-database"></i> Supabase / PostgreSQL DDL Design Schema</h2>
-        <p class="hero-desc">
-          โครงสร้างตารางข้อมูลที่ออกแบบมาสำหรับพอร์ทัล ข้อมูล ข่าวสาร และแดชบอร์ด Crypto-Quantum เพื่อรองรับความสัมพันธ์แบบหนึ่งต่อกลุ่ม (One-to-Many) และหลายกลุ่มต่อหลายกลุ่ม (Many-to-Many) สำหรับการโยงข่าวเข้ากับเหรียญ
-        </p>
-      </div>
 
-      <div class="card">
-        <div class="schema-tab-container">
-          <button class="schema-tab active" onclick="switchSchemaTab('schema-coins', this)">1. Coins & Readiness Metrics</button>
-          <button class="schema-tab" onclick="switchSchemaTab('schema-news', this)">2. News & Article Links</button>
-          <button class="schema-tab" onclick="switchSchemaTab('schema-queries', this)">3. Sample SQL Queries</button>
-        </div>
-
-        <!-- Tab contents -->
-        <div id="schema-coins" class="schema-content">
-          <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
-            ตารางจัดเก็บข้อมูลพื้นฐานของเหรียญ และตารางประเมินระดับความพร้อมในด้านต่าง ๆ เพื่อนำไปวาดเกจหรือตาราง Readiness Matrix
-          </p>
-          <pre class="code-block"><code>-- 1. ตารางข้อมูลเหรียญคริปโต (Coins Table)
-CREATE TABLE coins (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(100) NOT NULL,                 -- เช่น "Ethereum"
-    symbol VARCHAR(10) NOT NULL UNIQUE,         -- เช่น "ETH"
-    logo_url TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- 2. ตารางเกณฑ์การประเมินความพร้อมด้านควอนตัม (Quantum Readiness Metrics Table)
-CREATE TABLE coin_readiness_metrics (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    coin_id UUID NOT NULL REFERENCES coins(id) ON DELETE CASCADE,
-    
-    -- คะแนน 0 - 100 ในแต่ละด้าน (หรือใช้เป็นเกรด A, B, C, F ก็ได้)
-    encryption_risk_score INT NOT NULL CHECK (encryption_risk_score BETWEEN 0 AND 100), -- ความเสี่ยงของระบบปัจจุบัน (ยิ่งสูงยิ่งเสี่ยง)
-    pqc_transition_plan INT NOT NULL CHECK (pqc_transition_plan BETWEEN 0 AND 100),    -- ระดับแผนการย้ายไปใช้ Post-Quantum (PQC)
-    implementation_progress INT NOT NULL CHECK (implementation_progress BETWEEN 0 AND 100), -- ความคืบหน้าการพัฒนาจริงในโค้ด
-    
-    current_algorithm VARCHAR(100) DEFAULT 'ECDSA',  -- อัลกอริทึมที่ใช้ปัจจุบัน เช่น SECP256k1
-    target_pqc_algorithm VARCHAR(100),               -- อัลกอริทึม PQC ที่วางแผนจะใช้ (เช่น Dilithium, Falcon)
-    readiness_status VARCHAR(50) NOT NULL DEFAULT 'At Risk', -- 'Secure', 'Transitioning', 'At Risk'
-    
-    last_updated TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);</code></pre>
-        </div>
-
-        <div id="schema-news" class="schema-content" style="display: none;">
-          <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
-            ตารางเก็บบทความข่าวสาร พร้อมตาราง article_coins ที่ทำหน้าที่เป็นตารางกลาง (Link Table) ช่วยเชื่อมโยงความสัมพันธ์ Many-to-Many
-          </p>
-          <pre class="code-block"><code>-- 3. ตารางบทความและข่าวสาร (News & Articles Table)
-CREATE TABLE news_articles (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    author_id UUID,                             -- เชื่อมโยงกับระบบ Auth (เช่น auth.users ของ Supabase)
-    title VARCHAR(255) NOT NULL,
-    slug VARCHAR(255) NOT NULL UNIQUE,          -- สำหรับทำ URL SEO Friendly
-    summary TEXT NOT NULL,                      -- คำโปรยย่อหน้าแรก
-    content TEXT NOT NULL,                      -- เนื้อหาหลัก (รองรับ Markdown หรือ HTML)
-    featured_image_url TEXT,
-    category VARCHAR(50) NOT NULL,               -- เช่น 'Threat Analysis', 'PQC Standards', 'Chain Upgrades'
-    is_published BOOLEAN DEFAULT FALSE,
-    published_at TIMESTAMP WITH TIME ZONE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- 4. ตารางกลางสำหรับเชื่อมโยงข่าวสารกับเหรียญ (Many-to-Many Link Table)
-CREATE TABLE article_coins (
-    article_id UUID REFERENCES news_articles(id) ON DELETE CASCADE,
-    coin_id UUID REFERENCES coins(id) ON DELETE CASCADE,
-    PRIMARY KEY (article_id, coin_id)
-);
-
--- 5. สร้าง Index เพื่อเพิ่มประสิทธิภาพการค้นหา (Performance Tuning)
-CREATE INDEX idx_news_slug ON news_articles(slug);
-CREATE INDEX idx_news_category ON news_articles(category);
-CREATE INDEX idx_news_published ON news_articles(is_published, published_at DESC);</code></pre>
-        </div>
-
-        <div id="schema-queries" class="schema-content" style="display: none;">
-          <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
-            ตัวอย่างคำสั่ง SQL Query ยอดนิยมสำหรับการเขียน API หลังบ้าน เพื่อเรียกข้อมูลความพร้อมและการกรองตามเงื่อนไขต่าง ๆ
-          </p>
-          <pre class="code-block"><code>-- 1. ดึงข้อมูลเหรียญพร้อมคะแนน Quantum Readiness เพื่อแสดงบน Dashboard คัดแยกด้วยดัชนีภาพรวม
-SELECT 
-    c.name, 
-    c.symbol, 
-    m.current_algorithm, 
-    m.target_pqc_algorithm, 
-    m.readiness_status,
-    ((100 - m.encryption_risk_score) + m.pqc_transition_plan + m.implementation_progress) / 3 AS overall_readiness_score
-FROM coins c
-JOIN coin_readiness_metrics m ON c.id = m.coin_id
-ORDER BY overall_readiness_score DESC;
-
--- 2. ดึงข่าวสารล่าสุดที่แท็กเฉพาะเหรียญ Ethereum (ETH)
-SELECT n.title, n.slug, n.published_at, n.summary
-FROM news_articles n
-JOIN article_coins ac ON n.id = ac.article_id
-JOIN coins c ON ac.coin_id = c.id
-WHERE c.symbol = 'ETH' AND n.is_published = TRUE
-ORDER BY n.published_at DESC;</code></pre>
-        </div>
-      </div>
-    </div>
 
     <!-- View: Learn Glossary Hub -->
     <div id="view-learn" class="view-panel">
@@ -1493,7 +1383,19 @@ ORDER BY n.published_at DESC;</code></pre>
 
   <script>
     // Real-grade simulation data
-    let coinsData = [
+    // Helper to persist client-side data across refreshes
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem('coinsData', JSON.stringify(coinsData));
+        localStorage.setItem('newsData', JSON.stringify(newsData));
+        localStorage.setItem('rssSources', JSON.stringify(rssSources));
+      } catch (e) {
+        console.warn("localStorage is disabled or unavailable:", e);
+      }
+    }
+
+    // Load persistent data or fall back to default simulation datasets
+    let defaultCoins = [
       {
         name: "Bitcoin",
         symbol: "BTC",
@@ -1546,7 +1448,7 @@ ORDER BY n.published_at DESC;</code></pre>
       }
     ];
 
-    let newsData = [
+    let defaultNews = [
       {
         id: "1",
         title: "มาตรฐาน Post-Quantum Cryptography (PQC) ใหม่ของ NIST ส่งผลดีต่อบล็อกเชนอย่างไร?",
@@ -1579,8 +1481,7 @@ ORDER BY n.published_at DESC;</code></pre>
       }
     ];
 
-    // Live Feed Aggregator Data
-    let rssSources = [
+    let defaultRss = [
       { id: "rss-1", name: "arXiv.org quant-ph", url: "about:invalid#zPythonSafez", category: "General News" },
       { id: "rss-2", name: "NIST PQC Updates", url: "about:invalid#zPythonSafez", category: "PQC Standards" },
       { id: "rss-3", name: "Solana Blog / Dev Feed", url: "about:invalid#zPythonSafez", category: "Chain Upgrades" },
@@ -1588,49 +1489,17 @@ ORDER BY n.published_at DESC;</code></pre>
       { id: "rss-5", name: "NSA Cyber Advisories", url: "about:invalid#zPythonSafez", category: "Threat Analysis" }
     ];
 
-    // Real-world high-integrity events in December 2026 to add on sync!
-    const incomingFeedPool = [
-      {
-        id: "feed-1",
-        title: "NSA สั่งเร่งเปลี่ยนผ่านสู่รหัสลับทนทานควอนตัม (PQC) หลังโมเดล AI ค้นพบจุดอ่อนการเข้ารหัสเดิม",
-        category: "Threat Analysis",
-        date: "12 ธ.ค. 2026",
-        summary: "สภาความมั่นคงแห่งชาติสหรัฐฯ (NSA) ออกคำแนะนำเร่งด่วนแก่ผู้ประกอบการโครงสร้างพื้นฐานระดับชาติ ให้รีบติดตั้งรหัสลับ PQC หลังโมเดล AI ของ Anthropic/OpenAI ค้นพบความลับจุดอ่อนโปรโตคอลดั้งเดิม",
-        body: `ในคำแนะนำฉบับสำคัญเมื่อสัปดาห์ที่ผ่านมา สภาความมั่นคงแห่งชาติสหรัฐอเมริกา (NSA) ร่วมกับหน่วยงานพันธมิตรได้ออกประกาศเตือนให้องค์กรด้านเทคโนโลยีและกลุ่มธุรกิจระดับชาติ โดยเฉพาะระบบการเงินคริปโต เร่งผลักดันสถาปัตยกรรมความปลอดภัยแบบ Post-Quantum Cryptography (PQC)<br><br>
-               กระแสข่าวดังกล่าวกลายเป็นประเด็นร้อนหลังผู้พัฒนา AI แถวหน้าของโลกอย่าง Anthropic และ OpenAI ยืนยันว่าโมเดลปัญญาประดิษฐ์ระดับสูงสามารถวิเคราะห์และค้นพบช่องโหว่ด้านรหัสลับในระบบ Elliptic Curve ซึ่งเป็นแกนความปลอดภัยของระบบอินเทอร์เน็ตและธุรกรรมสินทรัพย์ดิจิทัลส่วนใหญ่ในปัจจุบัน ส่งผลให้หน่วยงานรัฐบาลทั่วโลกตื่นตัวในด้านการสร้าง Crypto-Agility (ความยืดหยุ่นทางรหัสลับ) มากยิ่งขึ้นเพื่อเตรียมพร้อมล่วงหน้าก่อนกำหนด`,
-        tags: ["NSA", "AI-Threat", "PQC", "Cryptography"]
-      },
-      {
-        id: "feed-2",
-        title: "Solana ประกาศกำหนดการอัปเดตระบบ PQC บน Mainnet เตรียมให้ลงทะเบียนคีย์สำรองภายในมีนาคม 2027",
-        category: "Chain Upgrades",
-        date: "09 ธ.ค. 2026",
-        summary: "ทีมนักพัฒนา Solana Core วางแผนให้ผู้ใช้ลงทะเบียนกุญแจเข้ารหัสสำรองแบบ PQC (Falcon-512 และ ML-DSA-44) ทันกำหนดวันที่ 31 มีนาคม 2027 เพื่อเปลี่ยนผ่านอย่างปลอดภัย",
-        body: `ทีมนักพัฒนา Solana (SOL) ได้ออกแถลงการณ์สรุปทิศทางเพื่อรับมือภัยคิวบิต โดยได้ตั้งหมุดหมายอย่างเป็นรูปธรรมในวันที่ 31 มีนาคม 2027 เพื่อเปิดระบบให้กระเป๋าเงิน (Wallet Addresses) ต่าง ๆ สามารถลงทะเบียนกุญแจคู่ขนานเพื่อความปลอดภัย (Backup Public Keys) ภายใต้มาตรฐานการเข้ารหัสแบบทนทานควอนตัม 3 ตระกูลหลัก ได้แก่ Falcon-512, ML-DSA-44 และ SLH-DSA-128s<br><br>
-               กระบวนการลงทะเบียนนี้จะช่วยให้ระบบเครือข่ายบล็อกเชนของ Solana สามารถสลับเปลี่ยนโปรโตคอลลายมือชื่อไปสู่ระบบที่ปลอดภัยกว่าได้ทันทีในกรณีที่พบภัยโจมตีต่อเทคโนโลยี Ed25519 เดิม นอกจากนี้มีแผนจะย้าย Consensus ไปสู่การลงชื่อแบบ Hash-based ทั้งหมดภายในไตรมาสสุดท้ายของปี 2027 ถือเป็นหนึ่งในกำหนดการย้ายระบบทนควอนตัมที่ชัดเจนที่สุดในกลุ่มบล็อกเชนชั้นนำ`,
-        tags: ["Solana", "Falcon-512", "ML-DSA", "Upgrade"]
-      },
-      {
-        id: "feed-3",
-        title: "Ethereum Foundation ขยับแผนย้ายระบบสู่ Post-Quantum Security เร็วขึ้น 2 ปี สู่เป้าหมายปลายปี 2027",
-        category: "Chain Upgrades",
-        date: "07 ธ.ค. 2026",
-        summary: "นักวิจัยและผู้พัฒนาหลักของ Ethereum ปรับแผน Hard Fork แบบฉุกเฉิน มุ่งใช้สคีม leanSPHINCS และ leanXMSS ภายในสิ้นปี 2027 หลังกระแสตระหนักรู้ภัยควอนตัมรุนแรงขึ้น",
-        body: `สืบเนื่องจากประเด็นความปลอดภัยในระดับโลกที่เข้มข้นขึ้น ผู้ร่วมก่อตั้งและทีมนักวิจัยของ Ethereum Foundation ได้ตัดสินใจปรับโร้ดแมปสำหรับการเคลื่อนย้ายรหัสลับของบล็อกเชนขึ้นมาเร็วขึ้น 2 ปี จากกำหนดการเดิมปลายปี 2029 มาสู่ปลายปี 2027<br><br>
-               แผนการเปลี่ยนผ่านดังกล่าวจะเริ่มทำงานร่วมกับฟังก์ชัน 'Frame Transactions' ซึ่งเป็นนวัตกรรมที่จะเปิดทางให้บัญชีกระเป๋าเงินทั่วไปสามารถเปลี่ยนถ่ายสคีมรหัสลับจาก ECDSA ดั้งเดิม ไปเป็น leanSPHINCS และระบบ Validator ไปเป็น leanXMSS สำหรับตรวจสอบสิทธิ์ในการยืนยันบล็อกอย่างปลอดภัย ความเคลื่อนไหวนี้ถือเป็นปรากฏการณ์ขับเคลื่อนที่ช่วยฟื้นคืนความมั่นใจให้กับภาคสถาบันการเงินที่เริ่มหันมาถือครองโทเค็นและ RWA บนเครือข่ายบล็อกเชนอันดับสองของโลก`,
-        tags: ["Ethereum", "Vitalik", "SPHINCS", "XMSS"]
-      },
-      {
-        id: "feed-4",
-        title: "นักพัฒนา Bitcoin เสนอรูปแบบธุรกรรมทางเลือกชนิดใหม่ ใช้ระบบลงลายมือชื่อ SHRINCS ทนทานควอนตัม",
-        category: "PQC Standards",
-        date: "04 ธ.ค. 2026",
-        summary: "ข้อเสนออย่างไม่เป็นทางการบนบอร์ด Delving Bitcoin โดย ดร. Tim Ruffing เสนอระบบเอาต์พุตรุ่นใหม่ที่หลีกเลี่ยงการเปิดเผย Private Key ของ Elliptic Curve ดั้งเดิม",
-        body: `จากการหารือร่วมกันในชุมชนผู้เขียนโค้ดและปรับปรุงระบบบิตคอยน์บนเว็บบอร์ดสัมมนา Delving Bitcoin ล่าสุด ได้มีการเปิดเผยร่างข้อเสนอแนวทางเชิงทฤษฎีเพื่อเพิ่มประเภทเอาต์พุต (New Output Type) ในการส่งข้อมูลธุรกรรมของ Bitcoin ที่มาพร้อมกับระบบลายเซ็น Post-Quantum ชนิดใหม่ เรียกว่า SHRINCS ควบคู่กับระบบกุญแจสำรองพิกัดสูง P-521 เพื่อทดแทนการพึ่งพา SECP256K1 ทั่วไป<br><br>
-               นักพัฒนาชี้แจงว่า ความเป็นไปได้ในการเปลี่ยนผ่านระบบลายเซ็นของ Bitcoin นั้นอาจต้องใช้กระบวนการทางฉันทามติที่รอบคอบและยาวนาน โดยตั้งเป้าที่จะนำเข้าสู่กระบวนการเสนอร่าง BIP (Bitcoin Improvement Proposals) อย่างเป็นทางการในปี 2027 และคาดการณ์ว่าอาจเริ่มเปิดใช้อย่างเร็วที่สุดในปี 2028-2029 ขึ้นอยู่กับการมีส่วนร่วมและการโหวตยอมรับของกลุ่มขุดเหมืองระบบทั่วโลก`,
-        tags: ["Bitcoin", "SHRINCS", "BIP", "Cryptography"]
-      }
-    ];
+    let coinsData = defaultCoins;
+    let newsData = defaultNews;
+    let rssSources = defaultRss;
+
+    try {
+      if (localStorage.getItem('coinsData')) coinsData = JSON.parse(localStorage.getItem('coinsData'));
+      if (localStorage.getItem('newsData')) newsData = JSON.parse(localStorage.getItem('newsData'));
+      if (localStorage.getItem('rssSources')) rssSources = JSON.parse(localStorage.getItem('rssSources'));
+    } catch(e) {
+      console.warn("localStorage loading is unavailable:", e);
+    }
 
     const glossaryData = [
       {
@@ -1752,6 +1621,7 @@ ORDER BY n.published_at DESC;</code></pre>
         renderManageTable();
         renderReadinessTable();
         updateChartData();
+        saveToLocalStorage();
       }
     };
 
@@ -1800,6 +1670,7 @@ ORDER BY n.published_at DESC;</code></pre>
       renderManageTable();
       renderReadinessTable();
       updateChartData();
+      saveToLocalStorage();
     };
 
     // Reset Coin Form
@@ -1839,18 +1710,7 @@ ORDER BY n.published_at DESC;</code></pre>
       vulnerabilityChart.update();
     }
 
-    // Schema Subtab switching logic
-    function switchSchemaTab(tabId, element) {
-      document.querySelectorAll('.schema-content').forEach(content => {
-        content.style.display = 'none';
-      });
-      document.querySelectorAll('.schema-tab').forEach(tab => {
-        tab.classList.remove('active');
-      });
 
-      document.getElementById(tabId).style.display = 'block';
-      element.classList.add('active');
-    }
 
     // Render readiness matrix data into dashboard table
     function renderReadinessTable() {
@@ -1943,9 +1803,14 @@ ORDER BY n.published_at DESC;</code></pre>
               <div class="tag-container">
                 ${news.tags.map(t => `<span class="tag">#${t}</span>`).join('')}
               </div>
-              <button onclick="openNewsModal('${news.id}')" style="background: none; border: none; color: var(--brand); cursor: pointer; font-size: 13px; font-weight: 600;">
-                อ่านเพิ่มเติม <i class="fa-solid fa-arrow-right"></i>
-              </button>
+              <div style="display: flex; gap: 12px; align-items: center;">
+                <button onclick="deleteNewsArticle('${news.id}')" style="background: none; border: none; color: var(--at-risk); cursor: pointer; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px;">
+                  <i class="fa-solid fa-trash-can"></i> ลบข่าว
+                </button>
+                <button onclick="openNewsModal('${news.id}')" style="background: none; border: none; color: var(--brand); cursor: pointer; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+                  อ่านเพิ่มเติม <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -2012,6 +1877,15 @@ ORDER BY n.published_at DESC;</code></pre>
         container.appendChild(div);
       });
     }
+
+    // Delete News Article dynamically
+    window.deleteNewsArticle = function(id) {
+      if (confirm("คุณต้องการลบบทความข่าวสารนี้ออกจากหน้ารายการใช่หรือไม่?")) {
+        newsData = newsData.filter(n => n.id !== id);
+        filterAndSortNews();
+        saveToLocalStorage();
+      }
+    };
 
     // Open News details in Modal
     window.openNewsModal = function(id) {
@@ -2168,6 +2042,7 @@ ORDER BY n.published_at DESC;</code></pre>
       document.getElementById('rss-form').reset();
       
       renderActiveRssSources();
+      saveToLocalStorage();
       
       // Update terminal
       const consoleOut = document.getElementById('feed-console-output');
@@ -2183,6 +2058,7 @@ ORDER BY n.published_at DESC;</code></pre>
       if (source && confirm(`คุณต้องการลบแหล่งข่าว "${source.name}" หรือไม่?`)) {
         rssSources = rssSources.filter(s => s.id !== id);
         renderActiveRssSources();
+        saveToLocalStorage();
         
         // Update terminal
         const consoleOut = document.getElementById('feed-console-output');
@@ -2239,6 +2115,7 @@ ORDER BY n.published_at DESC;</code></pre>
           
           // Re-render news list
           filterAndSortNews();
+          saveToLocalStorage();
           
           if (syncBtn) {
             syncBtn.innerHTML = '<i class="fa-solid fa-check"></i> ดึงฟีดสำเร็จ';
